@@ -1,0 +1,11 @@
+{
+  "name": "Kanka Minibüs",
+  "short_name": "Kanka Minibüs",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#0f1c22",
+  "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png" }]
+}

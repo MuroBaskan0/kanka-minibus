@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kanka Minibüs</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kanka Minibüs">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1c22">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading">Harita yükleniyor…</div>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="topL" class="panel">
+    <div id="money">₺0</div>
+    <div id="rating">★ 4.5</div>
+    <div id="clock">07:29</div>
+  </div>
+  <div id="topC" class="panel">
+    <div class="lbl" id="nsLbl">Sonraki durak</div>
+    <div id="nextStop">—</div>
+    <div id="sched">—</div>
+  </div>
+  <canvas id="mini" width="220" height="220"></canvas>
+  <div id="botL" class="panel">
+    <div><b id="pcount">0/16</b> yolcu</div>
+    <div id="door">Kapı: kapalı</div>
+    <div id="alight"></div>
+  </div>
+  <div id="speedo">
+    <div id="kmh">0</div>
+    <div class="unit">km/sa</div>
+    <div id="gear">D1</div><div id="gearMode"></div>
+    <div id="rpmbar"><i></i></div>
+    <div id="dmg"></div>
+  </div>
+  <div id="onHud"></div>
+  <div id="hpBox" class="panel"><span>Can</span><div id="hpBar"><i></i></div><div class="lbl"><kbd>Sol tık</kbd> yumruk · <kbd>Sağ tık</kbd> tekme · <kbd>Shift</kbd> koş · <kbd>F</kbd> araçtan indir · <kbd>X</kbd> minibüse bin</div></div><div id="fHint"></div>
+  <input id="chat" class="hidden" type="text" maxlength="80" placeholder="Mesaj yaz, Enter ile gönder" aria-label="Mesaj">
+  <div id="street"></div>
+  <div id="warn"></div>
+  <div id="cev" class="panel hidden"></div>
+  <div id="kova" class="hidden" role="status"><b></b><div><i></i></div></div>
+  <div id="toasts"></div>
+  <div id="help" class="panel"><kbd>W</kbd><kbd>S</kbd> gaz / fren-geri · <kbd>A</kbd><kbd>D</kbd> direksiyon · <kbd>Boşluk</kbd> el freni · <kbd>H</kbd> korna · <kbd>L</kbd> selektör · <kbd>F</kbd> kapı · <kbd>Q</kbd><kbd>E</kbd> sola/sağa bak · <kbd>V</kbd> arkaya bak · <kbd>G</kbd> otomatik/manuel · manuel: fare sol/sağ tık veya tekerlek = vites · <kbd>C</kbd> kamera · <kbd>T</kbd> bekle (zaman hızlı) · <kbd>M</kbd> harita · <kbd>R</kbd> kurtar · <kbd>X</kbd> in / bin · <kbd>K</kbd> araç ekranı · <kbd>J</kbd> müzik çal/durdur · <kbd>I</kbd><kbd>O</kbd> müziği kıs/aç · <kbd>Esc</kbd> durdur · <kbd>F11</kbd> tam ekran · <kbd>F1</kbd> gizle</div>
+</div>
+<div id="bubbles"></div>
+<div id="flashfx"></div>
+
+<div id="menu" class="overlay">
+  <div class="mbox">
+    <h1>Kanka Minibüs</h1>
+    <p class="sub" id="lineSub">Üsküdar – Ümraniye hattı</p>
+    <div class="card">
+      <h2>Şehir</h2>
+      <div id="cities"><button data-c="ist">İstanbul</button><button data-c="bursa">Bursa Yıldırım</button></div>
+      <h2 style="margin-top:14px">Oyun şekli</h2>
+      <div id="modes"><button data-m="hat">Hat seferi</button><button data-m="gez">Serbest gezme</button></div>
+      <div id="linesBox"><div class="lbl">Hat seç</div><div id="lines"></div><button id="drawBtn" class="sec wide">✏️ Kendi rotanı çiz</button></div>
+      <div id="placesBox"><div class="lbl">Nereden başlayalım? Tüm harita açık, yolcu ve saat derdi yok</div><div id="places" class="chips"></div></div>
+      <div id="timeBox"><div class="lbl">Saat</div><div id="times" class="chips"></div></div>
+    </div>
+    <div class="card" id="onCard">
+      <h2>Arkadaşlarla oyna</h2>
+      <div id="onOff">
+        <label class="lbl" for="onName">Oyundaki adın</label><input id="onName" type="text" maxlength="14" placeholder="Kaptan">
+        <button id="onMake" class="wide">Oda kur</button>
+        <div class="lbl" style="margin:6px 0 12px">Oda, yukarıda seçtiğin hat ve saatle kurulur. En çok 4 kişi</div>
+        <label class="lbl" for="onCode">Arkadaşının oda kodu</label>
+        <div class="onrow"><input id="onCode" type="text" maxlength="9" autocomplete="off" spellcheck="false"><button id="onJoin" class="sec">Katıl</button></div>
+        <div id="onStat" class="lbl" role="status"></div>
+      </div>
+      <div id="onOn" class="hidden">
+        <div class="lbl">Oda kodu</div>
+        <div class="onrow"><b id="onRoom"></b><button id="onCopy" class="sec">Kopyala</button></div>
+        <div id="onStat2" class="lbl" role="status"></div>
+        <div id="onList" class="olist"></div>
+        <button id="onLeave" class="sec wide">Odadan çık</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Garaj</h2>
+      <div class="veh">Sprinter tipi 516 · uzun şasi · yüksek tavan</div>
+      <div class="stat"><span>Motor</span><b id="mMotor">2.1 dizel · 163 bg · 360 Nm</b></div>
+      <div class="stat"><span>Şanzıman</span><b id="mGearbox">7 ileri otomatik</b></div>
+      <div class="stat"><span>Koltuk</span><b>16 + 1 · 8 ayakta</b></div>
+      <div class="stat"><span>Boş ağırlık</span><b>2.950 kg</b></div>
+      <button id="gOpen" class="wide">🎨 Minibüsü özelleştir</button>
+      <div class="lbl" style="margin-top:12px">Korna (modifiye) · tıkla dinle</div>
+      <div id="horns"></div>
+      <div class="row" id="repairRow"></div>
+    </div>
+    <div class="card"><h2>Müzik</h2><div id="mzInfo" class="lbl"></div><button id="mzAdd" class="sec wide">Bilgisayardan müzik ekle</button><button id="ytAdd" class="sec wide">YouTube linki ekle</button></div>
+    <div class="card"><h2>Ayarlar</h2><div id="setM" class="set"></div></div>
+    <div class="row"><span id="mMoney" class="big"></span><span id="mRating"></span><span id="mTrips" class="lbl"></span></div>
+    <div class="row">
+      <button id="startBtn">Sefere başla</button>
+      <button id="keysBtn" class="sec">Tuşlar</button>
+      <button id="phoneBtn" class="sec hidden">📱 Telefonda oyna</button>
+    </div>
+    <div class="lbl" style="margin-top:8px">Harita verisi: © OpenStreetMap katkıda bulunanlar (ODbL)</div>
+    <div id="keysBox" class="card keys hidden">
+      <kbd>W</kbd>/<kbd>↑</kbd> gaz · <kbd>S</kbd>/<kbd>↓</kbd> fren, durunca basılı tut: geri vites (otomatikte)<br>
+      <b>Manuel vites:</b> fare sol tık / tekerlek yukarı = vites yükselt · sağ tık / tekerlek aşağı = vites düşür · <kbd>Shift</kbd>/<kbd>Ctrl</kbd> da olur · 1. vitesten aşağı: N, sonra R · <kbd>G</kbd> otomatik/manuel değiştir<br>
+      <kbd>A</kbd><kbd>D</kbd> direksiyon · <kbd>Boşluk</kbd> el freni<br>
+      <kbd>H</kbd> korna: öndeki acele eder, yeşilde uyuyanı uyandırır, yoldaki insanlar el kaldırır<br>
+      <kbd>L</kbd> selektör: öndeki sağa çekip yol verir<br>
+      <kbd>F</kbd> sürgülü kapı: durunca aç, yolcu binsin / insin<br><kbd>Q</kbd> sola bak · <kbd>E</kbd> sağa bak · <kbd>V</kbd> arkaya bak · fareyle sürükle: serbest bak (manuelde orta tuşla sürükle)<br>
+      <kbd>C</kbd> kamera · <kbd>T</kbd> dururken basılı tut: zamanı hızlandır · <kbd>M</kbd> harita yakınlığı · <kbd>N</kbd> serbest gezmede saati ilerlet<br>
+      <kbd>X</kbd> dururken minibüsten in / geri bin · inince fare ile bak, sol tık yumruk, sağ tık tekme, <kbd>F</kbd> yolcuyu ya da şoförü araçtan indir, <kbd>Shift</kbd> koş<br>
+      <kbd>K</kbd> araç ekranına eğil: fareyle tıkla, kaydır · <kbd>J</kbd> müzik çal / durdur · <kbd>I</kbd> kıs · <kbd>O</kbd> aç · kopyaladığın YouTube linkini <kbd>Ctrl</kbd>+<kbd>V</kbd> ile çal<br>
+      <kbd>R</kbd> sıkışırsan kurtar (50₺) · <kbd>Esc</kbd> durdur
+    </div>
+  </div>
+</div>
+
+<div id="vids"></div>
+<div id="ytPen" class="modal hidden">
+  <div class="box"><h2>YouTube linkiyle müzik</h2><div class="lbl">Videonun linkini kopyala, buraya Ctrl+V ile yapıştır</div>
+    <div class="onrow"><input id="ytIn" type="text" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…" aria-label="YouTube linki"><button id="ytOk">Çal</button></div>
+    <div id="ytHata" role="status"></div><div class="row"><button id="ytX" class="sec">Vazgeç</button></div></div>
+</div>
+
+<div id="pause" class="modal hidden">
+  <div class="box">
+    <h2>Durduruldu</h2>
+    <div id="setP" class="set"></div>
+    <div class="row"><button id="resumeBtn">Devam</button><button id="garageBtn" class="sec">Garaja dön</button></div>
+  </div>
+</div>
+
+<div id="summary" class="modal hidden">
+  <div class="box">
+    <h2 id="sumTitle">Sefer tamam</h2>
+    <div id="sumRows"></div>
+    <div class="lbl" style="margin-top:12px">Sonraki kalkışlar</div><div id="sumTimes" class="chips"></div>
+    <div class="row"><button id="nextTripBtn">Dönüş seferine başla</button><button id="sumGarageBtn" class="sec">Garaja git</button></div>
+  </div>
+</div>
+
+<div id="editor" class="modal hidden">
+  <div class="edbox">
+    <div class="edtop"><h2>Kendi rotanı çiz</h2><input id="edName" type="text" maxlength="40" aria-label="Rota adı"><button id="edClose" class="sec">Kapat</button></div>
+    <canvas id="edMap"></canvas>
+    <div class="edbot"><span id="edMsg"></span><button id="edUndo" class="sec">Geri al</button><button id="edClear" class="sec">Temizle</button><button id="edSave" disabled>Kaydet ve sür</button></div>
+    <div class="lbl">Tıkla: nokta ekle · sürükle: haritayı kaydır · tekerlek: yakınlaştır. Yol, gerçek sokaklardan ve tek yönlere uyularak bulunur. Harita: © OpenStreetMap katkıda bulunanlar</div>
+  </div>
+</div>
+
+<div id="garage" class="hidden">
+  <div id="gPanel">
+    <div class="gtop"><h2>Özelleştir</h2><span id="gMoney" class="big"></span></div>
+    <div id="gTabs"><button data-c="dis">Dış</button><button data-c="ic">İç</button><button data-c="guc">Güç</button><button data-c="yazi">Yazı</button></div>
+    <div id="gList"></div>
+    <div class="gbot"><button id="gBuy" class="hidden"></button><button id="gNight" class="sec"></button><button id="gClose" class="sec">Bitti</button></div>
+  </div>
+  <div id="gHint">Sürükle: etrafına bak</div>
+</div>
+
+<div id="phoneBox" class="modal hidden">
+  <div class="box">
+    <h2>Telefonda oyna</h2>
+    <canvas id="phQr" class="hidden"></canvas>
+    <div id="phUrl"></div>
+    <ol>
+      <li>Telefon bu bilgisayarla aynı ev ağında olsun.</li>
+      <li>Windows izin sorarsa <b>İzin ver</b> de.</li>
+      <li>iPhone kamerasını kare koda tut, çıkan adrese dokun.</li>
+      <li>Safari'de Paylaş, sonra <b>Ana Ekrana Ekle</b>. Oyunu o ikondan aç.</li>
+    </ol>
+    <div class="lbl">Telefonda oynarken bu pencere açık kalsın, küçültebilirsin.</div>
+    <div class="row"><button id="phClose">Tamam</button><button id="phStop" class="sec">Telefon erişimini kapat</button></div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/phone.js"></script>
+<script src="js/online.js"></script>
+<script src="js/city.js"></script>
+<script src="js/roads.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/world.js"></script>
+<script src="js/van.js"></script>
+<script src="js/traffic.js"></script>
+<script src="js/people.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/mods.js"></script>
+<script src="js/foot.js"></script>
+<script src="js/cevirme.js"></script>
+<script src="js/polis.js"></script>
+<script src="js/carplay.js"></script>
+<script src="js/yt.js"></script>
+<script src="js/game.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
